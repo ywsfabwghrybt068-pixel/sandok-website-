@@ -1,0 +1,54 @@
+{
+ "whatsapp": "",
+ "products": [
+  {
+   "name": "أكياس شحن",
+   "desc": "لطلبات الأونلاين",
+   "price": "",
+   "image": "mailers.jpg",
+   "hidden": false
+  },
+  {
+   "name": "بوكسات",
+   "desc": "للحلويات والهدايا والشحن",
+   "price": "",
+   "image": "",
+   "hidden": false
+  },
+  {
+   "name": "شنط وكرافت",
+   "desc": "شكل شيك لمحلك",
+   "price": "",
+   "image": "bags.jpg",
+   "hidden": false
+  },
+  {
+   "name": "ورق زبدة",
+   "desc": "للمخبوزات والأكل",
+   "price": "",
+   "image": "",
+   "hidden": false
+  },
+  {
+   "name": "ليبل",
+   "desc": "اسمك على كل منتج",
+   "price": "",
+   "image": "cards.jpg",
+   "hidden": false
+  },
+  {
+   "name": "كروت وثانك يو",
+   "desc": "تخلي العميل يرجعلك",
+   "price": "",
+   "image": "thanks.jpg",
+   "hidden": false
+  },
+  {
+   "name": "فلايرات",
+   "desc": "لعروضك وافتتاحك",
+   "price": "",
+   "image": "",
+   "hidden": false
+  }
+ ]
+}
