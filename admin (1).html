@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>لوحة تحكم صندوق</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f7efe6;color:#2b1a1d;margin:0;padding:16px;max-width:640px;margin-inline:auto;line-height:1.6}
+h1,h2{color:#5d0115}section,.p{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:700;margin-bottom:8px}input{width:100%;font:16px system-ui;padding:11px;border:1px solid #8a6d72;border-radius:8px}
+input[type=checkbox]{width:auto}button{font:700 16px system-ui;min-height:46px;padding:8px 20px;border-radius:30px;border:2px solid #5d0115;background:#fff;color:#5d0115}
+button.main{background:#5d0115;color:#fff;width:100%}.p img{max-width:110px;border-radius:8px;display:block}#st{position:sticky;bottom:0;background:#e6c49c;padding:10px;border-radius:10px}#st:empty{display:none}
+</style>
+</head>
+<body>
+<h1>لوحة تحكم صندوق</h1>
+<section><h2>الطلبات</h2>
+<label>كلمة سر الطلبات<input id="pass" type="password" dir="ltr"></label>
+<button class="main" id="orders">عرض الطلبات</button><div id="olist"></div></section>
+<section id="login">
+<label>اسم المستخدم على GitHub<input id="owner" dir="ltr"></label>
+<label>اسم الريبو<input id="repo" dir="ltr"></label>
+<label>التوكن (Token)<input id="token" type="password" dir="ltr" autocomplete="off"></label>
+<button class="main" id="load">دخول</button>
+<p>التوكن بيتحفظ على جهازك بس. ما تبعتوش لأي حد، وما تدخلش من جهاز مش بتاعك.</p>
+<button id="out">امسح التوكن من الجهاز</button>
+</section>
+<div id="panel" hidden>
+<section><label>لينك استقبال الطلبات (Apps Script)<input id="ourl" dir="ltr"></label></section>
+<section><label>رقم الواتساب (مثال: 2010xxxxxxxx)<input id="wa" dir="ltr" inputmode="numeric"></label></section>
+<h2>المنتجات</h2><div id="list"></div>
+<p><button id="add">+ منتج جديد</button></p>
+<button class="main" id="save">حفظ التغييرات</button>
+</div>
+<p id="st" role="status"></p>
+<script>
+const $=i=>document.getElementById(i);let data,sha;
+const say=t=>$('st').textContent=t;
+const h=location.hostname.match(/^(.+)\.github\.io$/);
+let saved={};try{saved=JSON.parse(localStorage.getItem('sandoq-admin'))||{}}catch{}
+$('owner').value=saved.owner||(h?h[1]:'');
+$('repo').value=saved.repo||(h?(location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'))[0]||h[0]):'');
+$('token').value=saved.token||'';
+async function api(path,body){
+const r=await fetch(`https://api.github.com/repos/${$('owner').value.trim()}/${$('repo').value.trim()}/contents/${path}`,{method:body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+$('token').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+if(!r.ok)throw new Error({401:'التوكن غلط أو انتهى',403:'التوكن مالوش صلاحية تعديل',404:'الريبو أو data.json مش موجود، أو التوكن مش شايفه',409:'الملف اتغير من مكان تاني، حدّث الصفحة وادخل من جديد'}[r.status]||'خطأ '+r.status);
+return r.json()}
+const enc=t=>{let s='';new TextEncoder().encode(t).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+function field(p,k,label,type){const l=document.createElement('label'),i=document.createElement('input');i.type=type||'text';i.value=p[k]??'';if(type==='number')i.min=0;i.oninput=()=>p[k]=i.value;l.append(label,i);return l}
+function draw(){const L=$('list');L.textContent='';data.products.forEach((p,n)=>{
+const d=document.createElement('div');d.className='p';
+const img=document.createElement('img');img.alt='';if(p.preview||p.image)img.src=p.preview||p.image;else img.hidden=true;
+const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{if(!f.files[0])return;try{p.preview=await shrink(f.files[0]);draw()}catch{say('الصورة دي مش مقروءة، جرّب صورة JPG')}};
+const fl=document.createElement('label');fl.append('الصورة',f);
+const hl=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!p.hidden;c.onchange=()=>p.hidden=c.checked;hl.append(c,' إخفاء من الموقع');
+const x=document.createElement('button');x.textContent='حذف المنتج';x.onclick=()=>{if(confirm('تحذف المنتج؟')){data.products.splice(n,1);draw()}};
+d.append(img,field(p,'name','الاسم'),field(p,'desc','الوصف'),field(p,'name_en','الاسم بالإنجليزي (اختياري)'),field(p,'desc_en','الوصف بالإنجليزي (اختياري)'),field(p,'price','سعر القطعة بالجنيه (سيبه فاضي لو عند الطلب)','number'),fl,hl,x);L.append(d)})}
+async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+$('load').onclick=async()=>{say('جاري الدخول..');try{const r=await api('data.json');sha=r.sha;data=JSON.parse(dec(r.content));$('wa').value=data.whatsapp||'';$('ourl').value=data.ordersUrl||'';draw();$('panel').hidden=false;
+try{localStorage.setItem('sandoq-admin',JSON.stringify({owner:$('owner').value,repo:$('repo').value,token:$('token').value}))}catch{}say('')}catch(e){say(e.message)}};
+$('out').onclick=()=>{try{localStorage.removeItem('sandoq-admin')}catch{}$('token').value='';$('panel').hidden=true;say('اتمسح')};
+$('add').onclick=()=>{data.products.push({name:'',desc:'',price:'',image:'',hidden:false});draw()};
+$('save').onclick=async()=>{const names=data.products.map(p=>p.name.trim());
+if(names.some(n=>!n)||new Set(names).size<names.length)return say('كل منتج لازم له اسم، ومن غير تكرار');
+$('save').disabled=true;say('جاري الحفظ..');try{
+for(const [n,p] of data.products.entries()){if(!p.preview)continue;const name=`p-${Date.now()}-${n}.jpg`;await api(name,{message:'صورة منتج',content:p.preview.split(',')[1]});p.image=name;delete p.preview}
+data.ordersUrl=$('ourl').value.trim();data.whatsapp=$('wa').value.replace(/\D/g,'');
+const r=await api('data.json',{message:'تعديل من لوحة التحكم',content:enc(JSON.stringify(data,null,1)),sha});sha=r.content.sha;say('اتحفظ ✓ الموقع هيتحدث خلال دقيقة أو اتنين')}catch(e){say(e.message)}$('save').disabled=false};
+async function call(body){const d=await (await fetch('data.json',{cache:'no-store'})).json();if(!d.ordersUrl)throw new Error('لسه ما حطيتش لينك استقبال الطلبات');
+const r=await (await fetch(d.ordersUrl,{method:'POST',body:JSON.stringify({...body,password:$('pass').value})})).json();if(!r.ok)throw new Error(r.error==='password'?'كلمة السر غلط':'العملية ما تمتش');return r}
+$('orders').onclick=async()=>{const L=$('olist');L.textContent='جاري التحميل..';try{const r=await call({action:'list'});L.textContent=r.orders.length?'':'مفيش طلبات لسه';
+for(const o of r.orders){const c=document.createElement('div');c.className='p';c.style.border='1px solid #e6c49c';
+for(const t of [new Date(o.date).toLocaleString('ar-EG'),o.name,o.phone,o.address,o.items,o.total,o.notes]){if(!t)continue;const p=document.createElement('div');p.textContent=t;c.append(p)}
+if(/^https:\/\/drive\.google\.com\//.test(o.file)){const a=document.createElement('a');a.href=o.file;a.target='_blank';a.rel='noopener';a.textContent='ملف التصميم';c.append(a)}
+const s=document.createElement('select');s.style.cssText='display:block;width:100%;padding:10px;margin-top:8px';for(const x of ['جديد','قيد التنفيذ','تم التسليم','ملغي'])s.add(new Option(x,x,false,x===o.status));
+s.onchange=async()=>{try{await call({action:'status',id:o.id,status:s.value});say('اتحدثت الحالة ✓')}catch(e){say(e.message)}};c.append(s);L.append(c)}}catch(e){L.textContent=e.message}};
+</script>
+</body>
+</html>
