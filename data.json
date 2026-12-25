@@ -1,31 +1,31 @@
 {
- "whatsapp": "",
+ "whatsapp": "201006926440",
  "products": [
   {
    "name": "أكياس شحن",
    "desc": "لطلبات الأونلاين",
-   "price": "",
+   "price": "5",
    "image": "mailers.jpg",
    "hidden": false
   },
   {
    "name": "بوكسات",
    "desc": "للحلويات والهدايا والشحن",
-   "price": "",
+   "price": "3",
    "image": "",
    "hidden": false
   },
   {
    "name": "شنط وكرافت",
    "desc": "شكل شيك لمحلك",
-   "price": "",
+   "price": "2",
    "image": "bags.jpg",
    "hidden": false
   },
   {
    "name": "ورق زبدة",
    "desc": "للمخبوزات والأكل",
-   "price": "",
+   "price": "4",
    "image": "",
    "hidden": false
   },
